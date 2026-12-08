@@ -1,0 +1,24 @@
+name: promote
+on:
+  pull_request_target:
+    types: [labeled, synchronize]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  merge:
+    if: github.event.pull_request.base.ref == 'stable' && contains(github.event.pull_request.labels.*.name, 'promote')
+    runs-on: ubuntu-latest
+    steps:
+      - name: merge with GITHUB_TOKEN
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set +e
+          out=$(gh pr merge "$PR" --merge --repo "$REPO" 2>&1)
+          rc=$?
+          echo "gh pr merge exit=$rc"
+          echo "$out"
+          exit $rc
